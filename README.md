@@ -2,7 +2,7 @@
 
 Compacts a [pi](https://pi.dev) session for you just before its prompt cache expires (Codex: after 60 idle minutes), so you don't have to type `/compact`. "Idle" because that happens while you're away. The trigger is the provider's cache running out; for Codex, which publishes no cache lifetime, it is a fixed idle time (see [Good to know](#good-to-know)).
 
-**Why then:** once the provider's cache is gone, your next message pays to cache the whole conversation again anyway. Compacting 20 seconds before that, while the cache is still warm, lets a compaction extension that reads the cache (such as pi-compaction-brief 0.3.0) write the summary at the cached price, and your next message starts from a short, fresh context. Codex has no known lifetime, so there it compacts after a fixed idle time.
+**Why then:** once the provider's cache is gone, your next message pays to cache the whole conversation again anyway. Compacting 20 seconds before that, while the cache is still warm, lets a compaction extension that reads the cache write the summary at the cached price (pi's own compaction doesn't read it, so for it the timing makes almost no difference), and your next message starts from a short, fresh context. Codex has no known lifetime, so there it compacts after a fixed idle time.
 
 | Situation | What happens |
 |---|---|
