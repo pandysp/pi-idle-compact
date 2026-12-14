@@ -1,13 +1,13 @@
 # pi-idle-compact
 
-Compacts a [pi](https://pi.dev) session for you once its prompt cache has expired (Codex: after 60 idle minutes), so you don't have to type `/compact`. "Idle" because that happens while you're away. The trigger is the provider's cache running out; for Codex, which publishes no cache lifetime, it is a fixed idle time (see [Good to know](#good-to-know)).
+Compacts a [pi](https://pi.dev) session for you just before its prompt cache expires (Codex: after 60 idle minutes), so you don't have to type `/compact`. "Idle" because that happens while you're away. The trigger is the provider's cache running out; for Codex, which publishes no cache lifetime, it is a fixed idle time (see [Good to know](#good-to-know)).
 
-**Why then:** once the provider's cache is gone, your next message pays to cache the whole conversation again anyway. Compacting right at that point gives you a short, fresh context for that next message, and with a known lifetime you never compact a cache that's still paid for. Codex has no known lifetime, so there it can compact a cache that is still warm.
+**Why then:** once the provider's cache is gone, your next message pays to cache the whole conversation again anyway. Compacting 20 seconds before that, while the cache is still warm, lets a compaction extension that reads the cache (such as pi-compaction-brief 0.3.0) write the summary at the cached price, and your next message starts from a short, fresh context. Codex has no known lifetime, so there it compacts after a fixed idle time.
 
 | Situation | What happens |
 |---|---|
-| You leave a session open and the cache expires (Codex: the idle time runs out) | About a minute later it compacts on its own, with pi's normal compaction message |
-| pi's cache warming is still refreshing the cache (`cacheWarming: "idle"`) | It waits, and only compacts once the last refresh has expired too |
+| You leave a session open and the cache expires (Codex: the idle time runs out) | 20 seconds before the cache expires it compacts on its own, with pi's normal compaction message |
+| pi's cache warming is still refreshing the cache (`cacheWarming: "idle"`) | Each refresh moves the deadline, so it compacts only before the last refresh expires |
 | pi is busy when the cache expires (a long reply, a running tool, a queued message) | It waits until pi is done, then checks again |
 | You send a message after the cache expired, or run `pi -p -c "…"` | It compacts first, then sends |
 | That compaction fails | Your message is **not sent**: it goes back into the editor with an error (`pi -p`: error on stderr, exit code 1). Press Enter to try again, or run `/compact`. |

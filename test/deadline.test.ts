@@ -1,6 +1,6 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it } from "vitest";
-import { CODEX_IDLE_SECONDS, cacheDeadline } from "../index";
+import { CODEX_IDLE_SECONDS, cacheDeadline, LEAD_MS } from "../index";
 
 type Model = NonNullable<Parameters<typeof cacheDeadline>[0]>;
 
@@ -75,3 +75,6 @@ describe("cacheDeadline", () => {
 		expect(cacheDeadline(undefined, [reply(T)], "long")).toBeUndefined();
 	});
 });
+
+// pi 1.10 refreshes a 5-minute cache 30 s before expiry (pi-ai cache-warming.js:17, 90% of the lifetime, at least 10 s early).
+it("fires inside the margin pi's cache warming keeps, so a refresh moves the deadline first", () => expect(LEAD_MS).toBeLessThan(30_000));

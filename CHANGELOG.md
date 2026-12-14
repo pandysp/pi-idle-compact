@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compact 20 seconds **before** the prompt cache expires instead of a minute after, so a compaction extension that reads the cache pays the cached price (decision U10, replacing U2 and A15). With pi's cache warming on, it still waits until the last refresh.
 - Document the Codex cache investigation: what was tried, real-session miss rates by idle gap, and the open choice of threshold. No behavior change: 0.2.0 still uses 60 minutes.
 
 ## 0.2.0

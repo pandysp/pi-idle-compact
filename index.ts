@@ -6,12 +6,15 @@ type Model = NonNullable<ExtensionContext["model"]>;
 const NOTHING_TO_COMPACT = "Nothing to compact (session too small)";
 
 /**
- * The timer checks this long after the deadline. pi starts a cache refresh shortly before expiry
- * (cache-warmer.js:16) but logs it only once its reply arrives, usually ~2 s later; this covers
- * a slow one. It also means a timer never fires while a message sent before the deadline is still
- * being prepared (pi counts as idle until the request starts).
+ * The timer fires this long before the cache expires (decisions.md U10), so the compaction's summary request can still
+ * read the warm cache. Shorter than the margin pi's cache warming keeps (it refreshes at 90% of the lifetime, at least
+ * 10 s early; 30 s for a 5-minute cache): each refresh moves the deadline first and the timer re-arms, so it fires only
+ * before the final expiry, once warming has stopped.
  */
-const REFRESH_GRACE_MS = 60_000;
+export const LEAD_MS = 20_000;
+
+/** When the timer should fire for a cache that dies at `at`. */
+const fireAt = (at: number) => at - LEAD_MS;
 
 /**
  * How long a Codex session sits idle before it compacts. Codex publishes no cache lifetime and
@@ -71,13 +74,13 @@ export default function (pi: ExtensionAPI) {
 		clearTimeout(timer);
 		const at = deadline(ctx);
 		if (!ctx.hasUI || at === undefined || (onlyWhileAlive && at <= Date.now())) return;
-		timer = setTimeout(() => onDeadline(ctx), Math.max(0, at + REFRESH_GRACE_MS - Date.now()));
+		timer = setTimeout(() => onDeadline(ctx), Math.max(0, fireAt(at) - Date.now()));
 	}
 
 	function onDeadline(ctx: ExtensionContext) {
 		const at = deadline(ctx);
 		if (at === undefined) return;
-		if (Date.now() < at) return arm(ctx); // a cache refresh moved the deadline
+		if (Date.now() < fireAt(at)) return arm(ctx); // a cache refresh moved the deadline
 		if (!ctx.isIdle() || ctx.hasPendingMessages()) return; // agent_settled re-arms
 		ctx.compact(); // pi shows its own success or failure message
 	}
