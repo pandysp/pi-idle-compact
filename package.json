@@ -1,6 +1,6 @@
 {
 	"name": "pi-idle-compact",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Compacts a pi session automatically just before its prompt cache expires (or, for Codex, after a fixed idle time), and only once pi's cache warming has stopped refreshing it",
 	"repository": {
 		"type": "git",

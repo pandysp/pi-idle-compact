@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- README: the 20-second lead is checked against pi 1.10 only. No code change.
+
 ## 0.3.0
 
 - Compact 20 seconds **before** the prompt cache expires instead of a minute after, so a compaction extension that reads the cache pays the cached price (decision U10, replacing U2 and A15). With pi's cache warming on, it still waits until the last refresh.

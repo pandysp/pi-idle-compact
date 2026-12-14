@@ -20,7 +20,7 @@ Compacts a [pi](https://pi.dev) session for you just before its prompt cache exp
 pi install npm:pi-idle-compact
 ```
 
-Requires **pi 1.0.4 or newer**. Tested with pi 1.0.4 and, for Codex, pi 1.1.0; 0.1.0 was tested loaded alongside `@gotgenes/pi-anthropic-auth`, `pi-minimal-tools` and `pi-hydra` (with its heads off).
+Requires **pi 1.0.4 or newer**. The 20-second lead before expiry (0.3.0) is checked against pi 1.10 only: there pi's cache warming refreshes at least 10 s, and for a 5-minute cache 30 s, before expiry, so a refresh moves the deadline first. With older pi versions it may compact a cache that warming would have kept alive. Tested with pi 1.0.4 and, for Codex, pi 1.1.0; 0.1.0 was tested loaded alongside `@gotgenes/pi-anthropic-auth`, `pi-minimal-tools` and `pi-hydra` (with its heads off).
 
 ## Good to know
 
