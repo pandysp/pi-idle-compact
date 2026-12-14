@@ -1,6 +1,6 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it } from "vitest";
-import { CODEX_IDLE_SECONDS, cacheDeadline, LEAD_MS } from "../index";
+import { CODEX_IDLE_SECONDS, cacheDeadline, delayUntilFire, LEAD_MS } from "../index";
 
 type Model = NonNullable<Parameters<typeof cacheDeadline>[0]>;
 
@@ -78,3 +78,15 @@ describe("cacheDeadline", () => {
 
 // pi 1.10 refreshes a 5-minute cache 30 s before expiry (pi-ai cache-warming.js:17, 90% of the lifetime, at least 10 s early).
 it("fires inside the margin pi's cache warming keeps, so a refresh moves the deadline first", () => expect(LEAD_MS).toBeLessThan(30_000));
+
+// Regression tests for the 0.3.0 review (2026-12-14): the timer's delay as one rule.
+describe("delayUntilFire", () => {
+	const at = 1_000_000;
+	it("fires LEAD_MS before the deadline when that is far enough away", () => expect(delayUntilFire(at, at - 120_000)).toBe(100_000));
+	it("never fires sooner than 5 s after now, even when the firing time has passed (run ended late, message just sent)", () => {
+		expect(delayUntilFire(at, at - 10_000)).toBe(5_000);
+		expect(delayUntilFire(at, at + 60_000)).toBe(5_000);
+	});
+	it("does not arm on session open or model switch inside the last LEAD_MS before expiry", () =>
+		expect(delayUntilFire(at, at - 10_000, true)).toBeUndefined());
+});

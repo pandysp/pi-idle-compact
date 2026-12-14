@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+- Fix: opening a session or switching models in the last 20 s before the cache expires no longer compacts at once; the next message compacts first instead.
+- Fix: the timer never fires sooner than 5 s after it is armed, so a run that just ended or a message just sent can't race a compaction (the 0.3.0 timer could fire at once).
+- Codex's fixed 60-minute idle time also fires 20 s early since 0.3.0.
+
 ## 0.3.1
 
 - README: the 20-second lead is checked against pi 1.10 only. No code change.

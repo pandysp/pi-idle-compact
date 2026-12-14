@@ -7,14 +7,31 @@ const NOTHING_TO_COMPACT = "Nothing to compact (session too small)";
 
 /**
  * The timer fires this long before the cache expires (decisions.md U10), so the compaction's summary request can still
- * read the warm cache. Shorter than the margin pi's cache warming keeps (it refreshes at 90% of the lifetime, at least
- * 10 s early; 30 s for a 5-minute cache): each refresh moves the deadline first and the timer re-arms, so it fires only
- * before the final expiry, once warming has stopped.
+ * read the warm cache. pi's cache warming refreshes at 90% of the lifetime (at least 10 s early): 30 s early for a
+ * 5-minute cache, 6 minutes for a 1-hour one, both longer than this lead. So each refresh moves the deadline first and
+ * the timer re-arms; it fires only before the final expiry, once warming has stopped. For lifetimes under 200 s the
+ * lead would exceed pi's margin; no built-in model has one in pi 1.10. Codex's fixed idle time also fires this early.
  */
 export const LEAD_MS = 20_000;
 
 /** When the timer should fire for a cache that dies at `at`. */
 const fireAt = (at: number) => at - LEAD_MS;
+
+/**
+ * The timer never fires sooner than this after it is armed: a run that just ended can still be finishing pi's
+ * `agent_settled` work, and a message that was just submitted can still be preparing its request, and in both cases
+ * pi reports idle. Replaces the old 60 s grace after the deadline (decisions.md A15).
+ */
+const MIN_DELAY_MS = 5_000;
+
+/**
+ * Milliseconds until the timer should fire for a cache that dies at `at`, or undefined not to arm. `onlyWhileAlive`
+ * (session open, model switch) skips a cache already inside its last LEAD_MS: the next message compacts first instead.
+ */
+export function delayUntilFire(at: number, now: number, onlyWhileAlive = false): number | undefined {
+	if (onlyWhileAlive && fireAt(at) <= now) return undefined;
+	return Math.max(MIN_DELAY_MS, fireAt(at) - now);
+}
 
 /**
  * How long a Codex session sits idle before it compacts. Codex publishes no cache lifetime and
@@ -73,8 +90,9 @@ export default function (pi: ExtensionAPI) {
 	function arm(ctx: ExtensionContext, onlyWhileAlive = false) {
 		clearTimeout(timer);
 		const at = deadline(ctx);
-		if (!ctx.hasUI || at === undefined || (onlyWhileAlive && at <= Date.now())) return;
-		timer = setTimeout(() => onDeadline(ctx), Math.max(0, fireAt(at) - Date.now()));
+		if (!ctx.hasUI || at === undefined) return;
+		const delay = delayUntilFire(at, Date.now(), onlyWhileAlive);
+		if (delay !== undefined) timer = setTimeout(() => onDeadline(ctx), delay);
 	}
 
 	function onDeadline(ctx: ExtensionContext) {
@@ -98,6 +116,9 @@ export default function (pi: ExtensionAPI) {
 		const at = deadline(ctx);
 		// Extension messages pass: holding one would put another extension's text in the editor.
 		if (event.source === "extension" || !ctx.isIdle() || at === undefined || Date.now() < at) {
+			// A message passing before expiry is still preparing its request while pi reports idle: push the timer to
+			// at least MIN_DELAY_MS from now so it cannot start a compaction alongside that request.
+			if (at !== undefined) arm(ctx);
 			return { action: "continue" };
 		}
 		const error = await new Promise<Error | undefined>((resolve) =>
