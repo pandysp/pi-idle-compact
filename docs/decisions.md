@@ -55,7 +55,7 @@ Compaction may pay off even on a warm cache, but how the subscription counts cac
 
 ## Checked live (0.1.0; Codex rows 0.2.0)
 
-**Before U10:** these rows describe the old timer, which fired 60 s after expiry. U10 (20 s before expiry) has not been checked live yet. Still to re-check: an idle session compacting before expiry; a run that is busy at the deadline; pi's cache warming moving the deadline; `pi -p -c` after expiry; and a held message when compaction fails. <!-- 2026-12-14 · pi session pi-compaction-research -->
+**Before U10:** these rows describe the old timer, which fired 60 s after expiry. U10 (20 s before expiry) has not been checked live yet. Still to re-check what the timer change affects: an idle session compacting before expiry; a run that is busy at the deadline; pi's cache warming moving the deadline. The input hook (`pi -p -c`, held messages) is unchanged. <!-- 2026-12-14 · pi session pi-compaction-research -->
 
 pi 1.0.4 in tmux, with the user's extensions loaded (`@gotgenes/pi-anthropic-auth`, `pi-minimal-tools`, `pi-hydra` with heads off), pi's real cache lifetimes, Claude Haiku 4.5 unless noted. Failures were forced by a test-only extension that cancels compaction (`session_before_compact`).
 
