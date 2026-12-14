@@ -7,7 +7,7 @@ Why pi-idle-compact behaves the way it does. Early 0.1 measurements are summariz
 | # | Decision |
 |---|---|
 | U1 | The point is convenience (no manual `/compact`), not a cheaper summary. Use pi's own compaction. |
-| U2 | Never compact a cache pi is still keeping alive (its cache warming), so no plain timer for models with a known lifetime. Pi declares no Codex lifetime and does not warm its cache; the released extension uses a fixed idle time instead (U9). |
+| U2 | **Superseded by U10 (2026-12-12).** Never compact a cache pi is still keeping alive (its cache warming), so no plain timer for models with a known lifetime. Pi declares no Codex lifetime and does not warm its cache; the released extension uses a fixed idle time instead (U9). |
 | U3 | Let pi decide what is too small to compact: no size check of our own. Its "Nothing to compact" message is fine, and such a message must still be sent. |
 | U4 | If compacting before a message fails, alert and hold the message. No "send anyway" on a second Enter. |
 | U5 | Success looks exactly like pi's own compaction. |
@@ -15,12 +15,13 @@ Why pi-idle-compact behaves the way it does. Early 0.1 measurements are summariz
 | U7 | Lives in `~/dev/personal`, released to npm, installed from npm like the user's other pi extensions. |
 | U8 | A message sent while pi is working passes without compacting first, even if the cache expired during the work. A close call: it can cost a full-price request (rare: pi's own warming usually refreshes the cache during long work), but compacting would cancel the running work, which may have run for over an hour (seen live: it broke a running tool). The work's next request meets the expired cache anyway |
 | U9 | For release 0.2.0: Codex models (`openai-codex`) compact after 60 idle minutes, through the same timer and first-message fallback as Anthropic. This may compact a warm cache; the goal was to stop skipping Codex sessions altogether. Later questioned: see [Codex: read before changing the timer](#codex-read-before-changing-the-timer). |
+| U10 | 2026-12-12, Andy: "it should compact before the cache expires" (said twice in pi session pi-compaction-research). Replaces U2 and the before-expiry objection in A1. U1 still holds: this extension only triggers pi's compaction (`ctx.compact()`), and any cheaper summary comes from the compaction extension, not from here. Reason (the agent's reading, not Andy's words): once the summary request reads the cache, as a cached-prefix compaction such as pi-compaction-brief's planned arm B does, the last moment before expiry is the cheapest time to compact. Status: decided, not built (README and the `at + REFRESH_GRACE_MS` timer still compact after expiry). Ships together with arm B, not before (the agent's call, pi session pi-compaction-research: before arm B, compacting early only throws away a warm cache; reversible). <!-- 2026-12-12 · pi session pi-compaction-research --> |
 
 ## Made by the agent
 
 | # | Decision | Why | Alternative |
 |---|---|---|---|
-| A1 | Build our own instead of using pi-cachepoint | pi-cachepoint compacts 5 min *before* expiry (breaks U2), keeps its own cache-lifetime table (24 h for OpenAI), and most of its 674 lines serve a cheaper summary (not U1); that summary missed the cache in both live tries | Install or fork it |
+| A1 | Build our own instead of using pi-cachepoint | pi-cachepoint compacts 5 min *before* expiry (breaks U2; that objection is withdrawn by U10), keeps its own cache-lifetime table (24 h for OpenAI), and most of its 674 lines serve a cheaper summary (not U1); that summary missed the cache in both live tries | Install or fork it |
 | A2 | Last cache use = a reply's `message.timestamp` | It is the request start: equal to the previous entry's save time to within 0.01 s for 95% of 92,944 replies, including long replies and tool loops. A late stamp only makes the extension compact later, never too early | The entry's save time (up to 51 s late at p95) |
 | A3 | pi's `cache_warm` usage entries move the deadline | A 5-min Opus session refreshed 6 times by pi still read its whole 205k-token cache 30 min after its real request | Ignore refreshes (breaks U2) |
 | A4 | Aborted replies count as cache use; replies that failed with an error don't | An aborted request reached the provider; counting it can only delay compaction | Skip both |
