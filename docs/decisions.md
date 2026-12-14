@@ -55,7 +55,13 @@ Compaction may pay off even on a warm cache, but how the subscription counts cac
 
 ## Checked live (0.1.0; Codex rows 0.2.0)
 
-**Before U10:** these rows describe the old timer, which fired 60 s after expiry. U10 (20 s before expiry) has not been checked live yet. Still to re-check what the timer change affects: an idle session compacting before expiry; a run that is busy at the deadline; pi's cache warming moving the deadline. The input hook (`pi -p -c`, held messages) is unchanged. <!-- 2026-12-14 · pi session pi-compaction-research -->
+**Before U10:** these rows describe the old timer, which fired 60 s after expiry. U10 (20 s before expiry) was checked live on 2026-12-14 (pi 1.10.0, Opus 5.5, 5-minute cache, the user's usual packages plus pi-hydra with the navigator head on):
+
+| Check | Result |
+|---|---|
+| Idle session compacts before expiry | Request sent 19:27:33 UTC, cache expires 19:32:33; the timer fired at 19:32:15 (polled every 2 s), about 18 s early. pi answered "Nothing to compact" (U3) |
+| Not mid-run | `sleep 290` from 19:32:38 to 19:37:29 spanned the timer's moment (19:37:15). The tool finished normally; the only "Nothing to compact" in that span is the input hook's at the 19:32:35 send, after expiry. Inferred from counts, the moment itself not observed |
+| Warming moving the deadline | Not checked live; the session was too small for pi to refresh. Covered by the unit test "moves with each of pi's cache refreshes" | <!-- 2026-12-14 · pi session pi-compaction-research -->
 
 pi 1.0.4 in tmux, with the user's extensions loaded (`@gotgenes/pi-anthropic-auth`, `pi-minimal-tools`, `pi-hydra` with heads off), pi's real cache lifetimes, Claude Haiku 4.5 unless noted. Failures were forced by a test-only extension that cancels compaction (`session_before_compact`).
 
